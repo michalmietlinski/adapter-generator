@@ -1,0 +1,73 @@
+# Adapter Generator
+
+Parametric 3D adapter generator for connecting two circular interfaces (e.g. vacuum hose ↔ power-tool dust port). Outputs STL for 3D printing. All dimensions in mm.
+
+For common vacuum and power-tool sizes, see [SETUP.md](SETUP.md).
+
+## Quick start
+
+```bash
+npm install
+npm run generate -- --input examples/test.json --output output/adapter.stl
+```
+
+Optional: `--name adapter_name` for the STL solid name. Generated STL path defaults to `output/adapter.stl`. Use `output/brands/` for brand-specific adapters (that directory is tracked in git).
+
+## CLI
+
+```
+node src/cli/index.js --input <file> [--output <path>] [--name <text>] [--help]
+```
+
+- **--input** (required) – JSON file with adapter parameters  
+- **--output** – STL path (default: `output/adapter.stl`)  
+- **--name** – STL solid name  
+- **--help** – Show help  
+
+## Core parameters
+
+### Adapter 1 & 2
+
+- **radius** – Interface radius (mm). For vac↔tool: typically **inner** on vac side (plug into hose), **outer** on tool side (tool stub goes into adapter).
+- **mode** – `"inner"` or `"outer"`
+  - **inner**: outer dimension fixed → outer radius = `radius`, inner = `radius - thickness` (plug into a hole/hose).
+  - **outer**: inner dimension fixed → inner radius = `radius`, outer = `radius + thickness` (hole receives a stub).
+- **height** – Height of that adapter section (mm).
+- **thickness** – Wall thickness (mm).
+- **collar** – Optional, only when `mode === "inner"`. `false` or `{ "radius": number, "height": number }`. Collar extends beyond the washer for a tighter fit; `collar.height` must be ≤ adapter `height`.
+
+### Global
+
+- **totalHeight** – Total height of the assembly (mm). Must be ≥ `adapter1.height + adapter2.height`. The gap between the two washers is filled by a hollow cone.
+- **coneFromCollar** – Optional boolean, default `false`.
+  - `false`: Cone connects at the washer outer radius (collars extend past the cone).
+  - `true`: Cone connects at the collar outer radius (if collars exist).
+
+## Dimension rules
+
+- Units: mm.
+- `totalHeight` ≥ `adapter1.height + adapter2.height`.
+- In **inner** mode, `thickness` must be &lt; `radius`.
+- Collar: `collar.height` ≤ adapter `height`; collar only valid for **inner** mode.
+
+## Generation logic
+
+1. **Two washers** – Each is an annulus (disc with hole) from `radius`, `mode`, `thickness`, `height`. Optional collars (inner mode only) extend the outer radius at the end that meets the cone.
+2. **Placement** – Washer 1 at one end, washer 2 at the other; gap = `totalHeight - (adapter1.height + adapter2.height)`.
+3. **Hollow cone** – A hollow frustum connects the two washers. Outer and inner cone radii follow the washer (and optionally collar) dimensions according to `coneFromCollar`. Result is one hollow, thick-walled adapter.
+
+## Example files
+
+In `examples/`:
+
+| File | Description |
+|------|-------------|
+| `test.json` | Simple adapter, no collars |
+| `test.collar.json` | Adapter with collar on adapter1 |
+| `test.collar.angled.json` | Adapter with collar |
+| `test.coneFromCollar.false.json` | Collars; cone at washer radius (default) |
+| `test.coneFromCollar.true.json` | Collars; cone at collar outer radius |
+
+## License
+
+Use as-is for personal or commercial use.
