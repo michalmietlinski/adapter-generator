@@ -4,6 +4,8 @@ Parametric 3D adapter generator for connecting two circular interfaces (e.g. vac
 
 For common vacuum and power-tool sizes, see [SETUP.md](SETUP.md).
 
+**Print:** [Adapters collection on Printables](https://www.printables.com/model/1622496-adapters-collection-with-generator-different-toler) (STL pack + generator).
+
 ## Quick start
 
 ```bash
