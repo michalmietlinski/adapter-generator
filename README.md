@@ -11,7 +11,7 @@ npm install
 npm run generate -- --input examples/test.json --output output/adapter.stl
 ```
 
-Optional: `--name adapter_name` for the STL solid name. Generated STL path defaults to `output/adapter.stl`. Use `output/brands/` for brand-specific adapters (that directory is tracked in git).
+Optional: `--name adapter_name` for the STL solid name. Generated STL path defaults to `output/adapter.stl`. Brand adapter configs live in `examples/brands/`; generated STL for those go to `output/brands/`.
 
 ## CLI
 
@@ -70,6 +70,20 @@ In `examples/`:
 | `test.collar.angled.json` | Adapter with collar |
 | `test.coneFromCollar.false.json` | Collars; cone at washer radius (default) |
 | `test.coneFromCollar.true.json` | Collars; cone at collar outer radius |
+
+### Brand adapters (SETUP.md common vac → tool)
+
+Configs for the most common vac↔tool pairs (strict / 0.1 mm / 0.2 mm tolerance, with or without 5 mm collar):
+
+- **JSON** → `examples/brands/{strict,0.1mm,0.2mm}/` (e.g. `adapter_35_inner_27_outer_tolerance_0_nocollar.json`)
+- **STL** → `output/brands/{strict,0.1mm,0.2mm}/` (generated on demand)
+
+Generate brand JSON (and optionally STL):
+
+```bash
+npm run generate-brands              # write JSON to examples/brands/
+npm run generate-brands -- --stl     # also write STL to output/brands/
+```
 
 ## License
 

@@ -1,0 +1,21 @@
+{
+  "adapter1": {
+    "radius": 32,
+    "mode": "inner",
+    "height": 40,
+    "thickness": 2,
+    "collar": {
+      "radius": 34,
+      "height": 5
+    }
+  },
+  "adapter2": {
+    "radius": 15.875,
+    "mode": "outer",
+    "height": 40,
+    "thickness": 2
+  },
+  "totalHeight": 144.5,
+  "coneFromCollar": false,
+  "tolerance": 0
+}
