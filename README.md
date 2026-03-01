@@ -42,6 +42,7 @@ node src/cli/index.js --input <file> [--output <path>] [--name <text>] [--help]
 - **coneFromCollar** – Optional boolean, default `false`.
   - `false`: Cone connects at the washer outer radius (collars extend past the cone).
   - `true`: Cone connects at the collar outer radius (if collars exist).
+- **tolerance** – Optional number (mm), default `0`. Adds to all **outer** dimensions and subtracts from all **inner** dimensions (e.g. for 3D-print fit). Must be ≥ 0; if too large, inner radius can become ≤ 0 and generation will throw.
 
 ## Dimension rules
 
@@ -49,6 +50,7 @@ node src/cli/index.js --input <file> [--output <path>] [--name <text>] [--help]
 - `totalHeight` ≥ `adapter1.height + adapter2.height`.
 - In **inner** mode, `thickness` must be &lt; `radius`.
 - Collar: `collar.height` ≤ adapter `height`; collar only valid for **inner** mode.
+- **tolerance**: Applied as outer + tolerance, inner − tolerance; keep tolerance small enough that inner radius stays positive.
 
 ## Generation logic
 
@@ -63,6 +65,7 @@ In `examples/`:
 | File | Description |
 |------|-------------|
 | `test.json` | Simple adapter, no collars |
+| `test.tolerance.json` | Same as test.json with `tolerance: 0.2` (outer +0.2 mm, inner −0.2 mm) |
 | `test.collar.json` | Adapter with collar on adapter1 |
 | `test.collar.angled.json` | Adapter with collar |
 | `test.coneFromCollar.false.json` | Collars; cone at washer radius (default) |

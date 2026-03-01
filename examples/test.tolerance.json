@@ -1,0 +1,6 @@
+{
+  "adapter1": { "radius": 16.2, "mode": "inner", "height": 5, "thickness": 2 },
+  "adapter2": { "radius": 4, "mode": "outer", "height": 5, "thickness": 2 },
+  "totalHeight": 20,
+  "tolerance": 0.2
+}

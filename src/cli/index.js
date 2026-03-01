@@ -74,6 +74,9 @@ async function main() {
     `adapter2: radius=${meta.adapter2.radius}, mode=${meta.adapter2.mode}, height=${meta.adapter2.height}, thickness=${meta.adapter2.thickness}`
   );
   console.log(`totalHeight: ${meta.totalHeight}`);
+  if (meta.tolerance != null && meta.tolerance !== 0) {
+    console.log(`tolerance: ${meta.tolerance}`);
+  }
 }
 
 main().catch((error) => {

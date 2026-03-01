@@ -76,6 +76,17 @@ function validateAdapterParams(rawParams) {
     throw new Error("coneFromCollar must be a boolean (true or false).");
   }
 
+  // Optional tolerance: add to outer, subtract from inner (mm)
+  let tolerance = rawParams?.tolerance;
+  if (tolerance == null) {
+    tolerance = 0;
+  } else {
+    tolerance = toFiniteNumber(tolerance, "tolerance");
+    if (tolerance < 0) {
+      throw new Error("tolerance must be >= 0.");
+    }
+  }
+
   // Validation
   if (adapter1Radius <= 0) {
     throw new Error("adapter1.radius must be > 0.");
@@ -138,7 +149,8 @@ function validateAdapterParams(rawParams) {
       collar: adapter2Collar
     },
     totalHeight,
-    coneFromCollar
+    coneFromCollar,
+    tolerance
   };
 }
 
@@ -235,11 +247,28 @@ function buildHollowFrustum(bottomOuterR, bottomInnerR, topOuterR, topInnerR, he
 export function buildAdapterGeometry(rawParams) {
   const validated = validateAdapterParams(rawParams);
 
-  const { adapter1, adapter2, totalHeight, coneFromCollar } = validated;
+  const { adapter1, adapter2, totalHeight, coneFromCollar, tolerance } = validated;
 
-  // Calculate radii for both adapters
+  // Calculate radii for both adapters (nominal)
   const radii1 = calculateWasherRadii(adapter1.radius, adapter1.mode, adapter1.thickness);
   const radii2 = calculateWasherRadii(adapter2.radius, adapter2.mode, adapter2.thickness);
+
+  // Apply tolerance: add to outer, subtract from inner
+  radii1.outerRadius += tolerance;
+  radii1.innerRadius -= tolerance;
+  radii2.outerRadius += tolerance;
+  radii2.innerRadius -= tolerance;
+
+  if (radii1.innerRadius <= 0) {
+    throw new Error(`tolerance too large: adapter1 inner radius would be <= 0 (inner = ${adapter1.radius - adapter1.thickness} - ${tolerance}).`);
+  }
+  if (radii2.innerRadius <= 0) {
+    const nominalInner = adapter2.mode === MODE_INNER ? adapter2.radius - adapter2.thickness : adapter2.radius;
+    throw new Error(`tolerance too large: adapter2 inner radius would be <= 0 (inner = ${nominalInner} - ${tolerance}).`);
+  }
+  if (radii1.innerRadius >= radii1.outerRadius || radii2.innerRadius >= radii2.outerRadius) {
+    throw new Error("tolerance too large: inner radius would be >= outer radius.");
+  }
 
   // Calculate positions
   const gap = totalHeight - adapter1.height - adapter2.height;
@@ -258,8 +287,9 @@ export function buildAdapterGeometry(rawParams) {
   // Inner radius (hole) remains strict at radii1.innerRadius
   if (adapter1.collar && adapter1.mode === MODE_INNER) {
     const collarZ = z1Top - adapter1.collar.height / 2;
-    // Collar extends from strict outerRadius to collar.radius (the extension "goes in")
-    const collar = buildCollar(radii1.outerRadius, adapter1.collar.radius, adapter1.collar.height, collarZ);
+    // Collar extends from strict outerRadius to collar.radius (the extension "goes in"); apply tolerance to collar outer
+    const collarOuterR = adapter1.collar.radius + tolerance;
+    const collar = buildCollar(radii1.outerRadius, collarOuterR, adapter1.collar.height, collarZ);
     washer1 = union(washer1, collar);
   }
 
@@ -271,27 +301,25 @@ export function buildAdapterGeometry(rawParams) {
   // Inner radius (hole) remains strict at radii2.innerRadius
   if (adapter2.collar && adapter2.mode === MODE_INNER) {
     const collarZ = z2Bottom + adapter2.collar.height / 2;
-    // Collar extends from strict outerRadius to collar.radius (the extension "goes in")
-    const collar = buildCollar(radii2.outerRadius, adapter2.collar.radius, adapter2.collar.height, collarZ);
+    // Collar extends from strict outerRadius to collar.radius (the extension "goes in"); apply tolerance to collar outer
+    const collarOuterR = adapter2.collar.radius + tolerance;
+    const collar = buildCollar(radii2.outerRadius, collarOuterR, adapter2.collar.height, collarZ);
     washer2 = union(washer2, collar);
   }
 
   // Build connecting hollow frustum
-  // Determine connection radii based on coneFromCollar setting
+  // Determine connection radii based on coneFromCollar setting (all radii already include tolerance)
   let connect1OuterR = radii1.outerRadius;
   let connect2OuterR = radii2.outerRadius;
-  
+
   if (coneFromCollar) {
-    // If coneFromCollar is enabled, use collar outer radius if collar exists
+    // If coneFromCollar is enabled, use collar outer radius if collar exists (with tolerance)
     if (adapter1.collar && adapter1.mode === MODE_INNER) {
-      connect1OuterR = adapter1.collar.radius;
+      connect1OuterR = adapter1.collar.radius + tolerance;
     }
     if (adapter2.collar && adapter2.mode === MODE_INNER) {
-      connect2OuterR = adapter2.collar.radius;
+      connect2OuterR = adapter2.collar.radius + tolerance;
     }
-  } else {
-    // Default behavior: Cone connects at the strict outer radius (base adapter), NOT at collar radius
-    // Collar extends beyond the connection point and "goes in" for better fit
   }
   
   const connect1InnerR = radii1.innerRadius;
@@ -325,7 +353,8 @@ export function buildAdapterGeometry(rawParams) {
         thickness: adapter2.thickness
       },
       totalHeight,
-      coneFromCollar
+      coneFromCollar,
+      tolerance
     }
   };
 }
