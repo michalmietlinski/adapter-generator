@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Adapter STL Generator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg-light: radial-gradient(circle at top, #e5e7eb 0, #f9fafb 45%, #e5e7eb 100%);
+        --bg-dark: radial-gradient(circle at top, #020617 0, #020617 45%, #020617 100%);
+        --card-bg-light: rgba(255, 255, 255, 0.85);
+        --card-bg-dark: rgba(15, 23, 42, 0.9);
+        --border-light: rgba(148, 163, 184, 0.9);
+        --border-dark: rgba(30, 64, 175, 0.9);
+        --link-light: #2563eb;
+        --link-dark: #60a5fa;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: var(--bg-light);
+        color: #020617;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: var(--bg-dark);
+          color: #e5e7eb;
+        }
+      }
+
+      .page {
+        width: 100%;
+        max-width: 960px;
+        padding: 32px 20px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      header {
+        text-align: left;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.9rem;
+        letter-spacing: 0.02em;
+      }
+
+      .subheading {
+        margin: 0;
+        font-size: 0.95rem;
+        color: #4b5563;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .subheading {
+          color: #9ca3af;
+        }
+      }
+
+      main.layout {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr);
+        gap: 20px;
+      }
+
+      @media (max-width: 800px) {
+        main.layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .card {
+        background: var(--card-bg-light);
+        border-radius: 18px;
+        padding: 18px 18px 20px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        backdrop-filter: blur(18px);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .card {
+          background: var(--card-bg-dark);
+          border-color: rgba(30, 64, 175, 0.7);
+          box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7);
+        }
+      }
+
+      .card-title {
+        margin: 0 0 10px;
+        font-size: 1.1rem;
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .field-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .field-group-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 0.82rem;
+      }
+
+      .label-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .label-main {
+        font-weight: 500;
+      }
+
+      .label-hint {
+        font-size: 0.75rem;
+        color: #6b7280;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .label-hint {
+          color: #9ca3af;
+        }
+      }
+
+      input[type="number"],
+      select {
+        padding: 6px 8px;
+        font-size: 0.86rem;
+        border-radius: 999px;
+        border: 1px solid var(--border-light);
+        background: rgba(15, 23, 42, 0.02);
+        color: inherit;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        input[type="number"],
+        select {
+          background: rgba(15, 23, 42, 0.95);
+          border-color: var(--border-dark);
+        }
+      }
+
+      input[type="number"]:focus,
+      select:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.3);
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.82rem;
+      }
+
+      .checkbox-row input[type="checkbox"] {
+        width: 15px;
+        height: 15px;
+      }
+
+      button[type="submit"] {
+        margin-top: 4px;
+        align-self: flex-start;
+        padding: 7px 16px;
+        font-size: 0.9rem;
+        border-radius: 999px;
+        border: none;
+        cursor: pointer;
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        color: #f9fafb;
+        font-weight: 500;
+        box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
+      }
+
+      button[type="submit"]:hover {
+        filter: brightness(1.05);
+      }
+
+      button[type="submit"]:active {
+        transform: translateY(1px);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+      }
+
+      #status {
+        margin-top: 16px;
+        border-radius: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        padding: 10px 12px;
+        font-size: 0.82rem;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        #status {
+          border-color: rgba(30, 64, 175, 0.7);
+        }
+      }
+
+      .status-label {
+        font-weight: 600;
+        margin-bottom: 4px;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #6b7280;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .status-label {
+          color: #9ca3af;
+        }
+      }
+
+      .status-body {
+        white-space: pre-line;
+      }
+
+      aside .sidebar-title {
+        margin: 0 0 8px;
+        font-size: 0.98rem;
+        font-weight: 600;
+      }
+
+      .sidebar-text {
+        font-size: 0.84rem;
+        margin: 0 0 10px;
+        color: #4b5563;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .sidebar-text {
+          color: #9ca3af;
+        }
+      }
+
+      .sidebar-list,
+      .links-list {
+        margin: 0 0 8px;
+        padding-left: 18px;
+        font-size: 0.82rem;
+      }
+
+      .sidebar-list li + li,
+      .links-list li + li {
+        margin-top: 3px;
+      }
+
+      a {
+        color: var(--link-light);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        a {
+          color: var(--link-dark);
+        }
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <h1>Adapter STL Generator</h1>
+        <p class="subheading">
+          Generate a single hollow adapter (vac hose ↔ power tool port) directly in your browser and download it as STL.
+        </p>
+      </header>
+
+      <main class="layout">
+        <section class="card">
+          <h2 class="card-title">Generator</h2>
+          <form id="adapter-form">
+            <div class="field-group">
+              <label>
+                <div class="label-row">
+                  <span class="label-main">Vac diameter (mm)</span>
+                  <span class="label-hint">e.g. 35, 32, 36, 64</span>
+                </div>
+                <input id="vacDiam" type="number" step="0.1" value="35" />
+              </label>
+              <label>
+                <div class="label-row">
+                  <span class="label-main">Tool diameter (mm)</span>
+                  <span class="label-hint">e.g. 27, 32, 36</span>
+                </div>
+                <input id="toolDiam" type="number" step="0.1" value="27" />
+              </label>
+            </div>
+
+            <div class="field-group-3">
+              <label>
+                <span class="label-main">Height per end (mm)</span>
+                <span class="label-hint">Washer length</span>
+                <input id="sectionHeight" type="number" step="0.1" value="40" />
+              </label>
+              <label>
+                <span class="label-main">Wall thickness (mm)</span>
+                <span class="label-hint">≥ 1.5 recommended</span>
+                <input id="thickness" type="number" step="0.1" value="2" />
+              </label>
+              <label>
+                <span class="label-main">Tolerance (mm)</span>
+                <span class="label-hint">0 / 0.1 / 0.2</span>
+                <input id="tolerance" type="number" step="0.01" value="0.1" />
+              </label>
+            </div>
+
+            <div class="field-group">
+              <label>
+                <span class="label-main">Vac end mode</span>
+                <span class="label-hint">inner = plug into hose</span>
+                <select id="vacMode">
+                  <option value="inner" selected>inner</option>
+                  <option value="outer">outer</option>
+                </select>
+              </label>
+              <label>
+                <span class="label-main">Tool end mode</span>
+                <span class="label-hint">outer = receive tool stub</span>
+                <select id="toolMode">
+                  <option value="outer" selected>outer</option>
+                  <option value="inner">inner</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-group">
+              <label>
+                <div class="label-row">
+                  <span class="label-main">Vac collar (mm)</span>
+                  <span class="label-hint">extra outer radius</span>
+                </div>
+                <input id="vacCollarRadius" type="number" step="0.1" value="0" />
+              </label>
+              <label>
+                <span class="label-main">Vac collar height (mm)</span>
+                <input id="vacCollarHeight" type="number" step="0.1" value="0" />
+              </label>
+            </div>
+
+            <label>
+              <div class="label-row">
+                <span class="label-main">Total height (mm)</span>
+                <span class="label-hint">0 = auto (80 + 2×|Δ|)</span>
+              </div>
+              <input id="totalHeight" type="number" step="0.1" value="0" />
+            </label>
+
+            <div class="checkbox-row">
+              <input id="coneFromCollar" type="checkbox" />
+              <label for="coneFromCollar" style="margin: 0;">Cone from collar (if collar &gt; 0)</label>
+            </div>
+
+            <button type="submit">Generate STL</button>
+
+            <div id="status">
+              <div class="status-label">Output</div>
+              <div class="status-body">
+                Choose diameters and options, then click “Generate STL”. A single .stl file will be downloaded using your
+                parameters.
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <aside class="card">
+          <h2 class="sidebar-title">Tips</h2>
+          <p class="sidebar-text">
+            This browser version generates a single hollow adapter using the same basic parameter model as the CLI
+            (`adapter1`/`adapter2`, tolerance, optional collar). For full batch generation and exact geometry, use the
+            Node CLI.
+          </p>
+          <ul class="sidebar-list">
+            <li>Start with 0.1 mm tolerance; adjust up/down if fit is too tight or loose.</li>
+            <li>Wall thickness 2–3 mm works well for PLA/PETG.</li>
+            <li>Increase total height if you want a shallower cone angle (less overhang).</li>
+          </ul>
+
+          <h3 class="sidebar-title">Links</h3>
+          <ul class="links-list">
+            <li>
+              <a href="https://github.com/michalmietlinski/adapter-generator" target="_blank" rel="noreferrer">
+                GitHub: adapter-generator
+              </a>
+            </li>
+            <li>
+              <a
+                href="https://www.printables.com/model/1622496-adapters-collection-with-generator-different-toler"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Printables: adapters collection
+              </a>
+            </li>
+          </ul>
+
+          <h3 class="sidebar-title">Printing</h3>
+          <ul class="sidebar-list">
+            <li>Layer height: 0.2–0.28 mm.</li>
+            <li>Infill: 20–30% is usually enough (hollow design).</li>
+            <li>Print standing up; larger end down for better adhesion.</li>
+          </ul>
+        </aside>
+      </main>
+    </div>
+    <script src="main.js"></script>
+  </body>
+</html>
+
