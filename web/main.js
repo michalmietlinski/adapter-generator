@@ -110,29 +110,67 @@ function buildAdapterStlBrowser(params, options = {}) {
     addTri(c, d, b);
   }
 
-  // Simple cylindrical sections at both ends (outer shell only)
+  // Simple hollow cylindrical sections at both ends
   const z0 = 0;
   const z1 = h1;
   const z3 = totalHeight;
 
-  function addCylinderShell(radius, zStart, zEnd) {
-    const ringBottom = ring(radius, zStart);
-    const ringTop = ring(radius, zEnd);
+  function addHollowCylinderShell(outerR, innerR, zStart, zEnd) {
+    const ringBottomOuter = ring(outerR, zStart);
+    const ringTopOuter = ring(outerR, zEnd);
+    const ringBottomInner = ring(innerR, zStart);
+    const ringTopInner = ring(innerR, zEnd);
+    // Outer shell
     for (let i = 0; i < segments; i++) {
       const j = (i + 1) % segments;
-      const a = ringBottom[i];
-      const b = ringBottom[j];
-      const c = ringTop[i];
-      const d = ringTop[j];
+      const a = ringBottomOuter[i];
+      const b = ringBottomOuter[j];
+      const c = ringTopOuter[i];
+      const d = ringTopOuter[j];
       addTri(a, b, c);
       addTri(b, d, c);
+    }
+    // Inner shell (reverse winding so it forms the inner boundary)
+    for (let i = 0; i < segments; i++) {
+      const j = (i + 1) % segments;
+      const a = ringBottomInner[i];
+      const b = ringBottomInner[j];
+      const c = ringTopInner[i];
+      const d = ringTopInner[j];
+      addTri(c, b, a);
+      addTri(c, d, b);
+    }
+  }
+
+  // End rings at zStart / zEnd to close wall thickness (keep central hole open)
+  function addEndRing(outerR, innerR, z, outwardUp) {
+    const ringOuter = ring(outerR, z);
+    const ringInner = ring(innerR, z);
+    for (let i = 0; i < segments; i++) {
+      const j = (i + 1) % segments;
+      const o1 = ringOuter[i];
+      const o2 = ringOuter[j];
+      const i1 = ringInner[i];
+      const i2 = ringInner[j];
+      // Two triangles forming the annulus; flip order based on outward direction
+      if (outwardUp) {
+        addTri(o1, i1, o2);
+        addTri(o2, i1, i2);
+      } else {
+        addTri(o1, o2, i1);
+        addTri(o2, i2, i1);
+      }
     }
   }
 
   // Vac side outer shell
-  addCylinderShell(outer1, z0, z1);
+  addHollowCylinderShell(outer1, inner1, z0, z1);
+  // Bottom end ring (z0) – outward normal roughly -Z
+  addEndRing(outer1, inner1, z0, false);
   // Tool side outer shell
-  addCylinderShell(outer2, z2Bottom, z3);
+  addHollowCylinderShell(outer2, inner2, z2Bottom, z3);
+  // Top end ring (z3) – outward normal roughly +Z
+  addEndRing(outer2, inner2, z3, true);
 
   // Build ASCII STL
   function triNormal([a, b, c]) {
